@@ -32,9 +32,42 @@
   async function loadCatalog() {
     const grid = document.getElementById('catalogGrid');
     try {
-      const { exams } = await api('/exams', { auth: Boolean(Auth.studentToken) });
+      const isStudent = Boolean(Auth.studentToken);
+      const [catalog, profile] = await Promise.all([
+        api('/exams', { auth: isStudent }),
+        isStudent ? api('/auth/me', { auth: true }) : Promise.resolve(null),
+      ]);
+      const department = profile
+        ? String(profile.user.department || '').trim()
+        : '';
+      const normalizedDepartment = department.toLowerCase();
+      const exams = isStudent
+        ? catalog.exams.filter(
+            (exam) => String(exam.department || '').trim().toLowerCase() === normalizedDepartment
+          )
+        : catalog.exams;
+
+      const heading = document.getElementById('catalogHeading');
+      const description = document.getElementById('catalogDescription');
+      const registerLink = document.getElementById('catalogRegisterLink');
+      if (heading) heading.textContent = isStudent ? 'Your department package' : 'Explore exam packages';
+      if (description) {
+        description.textContent = isStudent
+          ? department
+            ? 'Packages available for ' + department + '.'
+            : 'Your account does not have a department selected.'
+          : 'Find a package for your department and start preparing with confidence.';
+      }
+      if (registerLink && isStudent) registerLink.classList.add('hidden');
+
       if (!exams.length) {
-        grid.innerHTML = '<p class="muted">No exam packages are available yet.</p>';
+        grid.innerHTML = isStudent
+          ? '<p class="muted">' +
+            (department
+              ? 'No exam packages are currently available for ' + escapeHtml(department) + '.'
+              : 'Please contact the administrator to update your department.') +
+            '</p>'
+          : '<p class="muted">No exam packages are available yet.</p>';
         return;
       }
       grid.innerHTML = exams

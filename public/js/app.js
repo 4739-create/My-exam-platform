@@ -56,6 +56,14 @@
     if (!res.ok) {
       const err = new Error((data && data.error) || 'Request failed (' + res.status + ')');
       err.status = res.status;
+      err.code = data && data.code;
+      if (err.code === 'DEVICE_LOCKED') {
+        const hadStudentToken = Boolean(Auth.studentToken);
+        Auth.clearStudent();
+        if (hadStudentToken && location.pathname.split('/').pop() !== 'login.html') {
+          location.href = 'login.html?device=locked';
+        }
+      }
       throw err;
     }
     return data;
@@ -153,12 +161,19 @@
     host.innerHTML =
       '<a class="brand" href="index.html"><span class="brand-mark">EE</span>' +
       '<span class="brand-text">Exit Exam Prep<small>Ethiopian Higher Education</small></span></a>' +
-      '<button class="nav-toggle" aria-label="Menu" id="navToggle">&#9776;</button>' +
       '<nav class="nav-links" id="navLinks">' +
       filteredLinks
         .map(
-          (l) =>
-            '<a href="' + l.href + '"' + (l.href === active ? ' class="active"' : '') + '>' + l.label + '</a>'
+          (l) => {
+            const classes = [];
+            if (l.href === active) classes.push('active');
+            if (l.href === 'register.html') classes.push('nav-register');
+            return (
+              '<a href="' + l.href + '"' + (classes.length ? ' class="' + classes.join(' ') + '"' : '') + '>' +
+              l.label +
+              '</a>'
+            );
+          }
         )
         .join('') +
       (isLoggedIn
@@ -167,9 +182,6 @@
         : '') +
       '</nav>';
 
-    const toggle = document.getElementById('navToggle');
-    const list = document.getElementById('navLinks');
-    if (toggle) toggle.addEventListener('click', () => list.classList.toggle('open'));
     const out = document.getElementById('navLogout');
     if (out) out.addEventListener('click', logout);
   }

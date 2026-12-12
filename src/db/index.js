@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
   department    TEXT    NOT NULL,
   password_hash TEXT    NOT NULL,
   role          TEXT    NOT NULL DEFAULT 'student',
+  device_token_hash TEXT,
   created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -114,6 +115,8 @@ ensureColumns('payments', [
   ['provider_status', "TEXT NOT NULL DEFAULT ''"],
   ['raw_response', "TEXT NOT NULL DEFAULT ''"],
 ]);
+
+ensureColumns('users', [['device_token_hash', 'TEXT']]);
 
 db.exec('CREATE INDEX IF NOT EXISTS idx_payments_provider_ref ON payments(provider_ref);');
 

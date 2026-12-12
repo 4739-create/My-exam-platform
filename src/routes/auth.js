@@ -1,6 +1,13 @@
 const express = require('express');
 const db = require('../db');
-const { hashPassword, verifyPassword, signToken, requireAuth } = require('../lib/auth');
+const {
+  hashPassword,
+  verifyPassword,
+  signToken,
+  bindOrVerifyDevice,
+  DEVICE_LOCKED_ERROR,
+  requireAuth,
+} = require('../lib/auth');
 const { normalizePhone, isValidPhone, isNonEmptyString } = require('../lib/validate');
 const { notifyAdmin } = require('../lib/notify');
 
@@ -35,6 +42,9 @@ router.post('/register', (req, res) => {
     .run(fullName.trim(), normalized, department.trim(), hashPassword(password), 'student');
 
   const userId = Number(info.lastInsertRowid);
+  if (!bindOrVerifyDevice({ id: userId, device_token_hash: null }, req, res)) {
+    return res.status(409).json({ error: DEVICE_LOCKED_ERROR, code: 'DEVICE_LOCKED' });
+  }
   const token = signToken({ sub: userId, role: 'student' });
 
   notifyAdmin(
@@ -67,6 +77,10 @@ router.post('/login', (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE phone = ?').get(normalizePhone(phone));
   if (!user || !verifyPassword(password, user.password_hash)) {
     return res.status(401).json({ error: 'Invalid phone number or password.' });
+  }
+
+  if (!bindOrVerifyDevice(user, req, res)) {
+    return res.status(403).json({ error: DEVICE_LOCKED_ERROR, code: 'DEVICE_LOCKED' });
   }
 
   const token = signToken({ sub: user.id, role: user.role });

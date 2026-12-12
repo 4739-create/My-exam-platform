@@ -6,6 +6,7 @@
   const loginAlert = document.getElementById('loginAlert');
   const adminAlert = document.getElementById('adminAlert');
   const paymentsBody = document.getElementById('paymentsBody');
+  const deviceUsersBody = document.getElementById('deviceUsersBody');
   let currentFilter = 'pending';
 
   function showLogin() {
@@ -19,6 +20,7 @@
     loadStats();
     loadPayments();
     loadAttempts();
+    loadDeviceUsers();
   }
 
   document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
@@ -56,6 +58,7 @@
     loadStats();
     loadPayments();
     loadAttempts();
+    loadDeviceUsers();
   });
 
   async function loadStats() {
@@ -98,9 +101,11 @@
       .map((p) => {
           const actions =
             p.status === 'pending'
-              ? '<button class="btn btn-sm approve" data-id="' + p.id + '">Approve</button> ' +
-                '<button class="btn btn-danger btn-sm reject" data-id="' + p.id + '">Reject</button>'
-              : '<span class="small muted">Reviewed</span>';
+              ? '<div class="payment-actions">' +
+                '<button class="btn btn-sm approve" type="button" data-id="' + p.id + '">Approve</button>' +
+                '<button class="btn btn-sm reject" type="button" data-id="' + p.id + '">Reject</button>' +
+                '</div>'
+              : '<span class="reviewed-label">Reviewed</span>';
           return (
             '<tr class="' + (p.status === 'pending' ? 'pending-row' : '') + '">' +
             '<td><strong>' + escapeHtml(p.studentName) + '</strong><br>' +
@@ -112,7 +117,7 @@
             '<td>' + statusBadge(p.status) + (p.note ? '<br><span class="small muted">' + escapeHtml(p.note) + '</span>' : '') + '</td>' +
             '<td class="small">Submitted: ' + escapeHtml((p.submittedAt || '').replace('T', ' ')) +
             (p.approvedAt ? '<br>Approved: ' + escapeHtml(p.approvedAt.replace('T', ' ')) : '') + '</td>' +
-            '<td>' + actions + '</td>' +
+            '<td class="actions-cell">' + actions + '</td>' +
             '</tr>'
           );
         })
@@ -167,6 +172,74 @@
         .join('');
     } catch (err) {
       handleAuthError(err);
+    }
+  }
+
+  async function loadDeviceUsers() {
+    deviceUsersBody.innerHTML = '<tr><td colspan="5" class="muted">Loading...</td></tr>';
+    try {
+      const { users } = await api('/admin/users', { admin: true });
+      if (!users.length) {
+        deviceUsersBody.innerHTML = '<tr><td colspan="5" class="muted">No student accounts found.</td></tr>';
+        return;
+      }
+
+      deviceUsersBody.innerHTML = users
+        .map((user) => {
+          const status = user.deviceLocked
+            ? '<span class="device-lock-state active">Linked to device</span>'
+            : '<span class="device-lock-state">Not linked yet</span>';
+          const action = user.deviceLocked
+            ? '<button class="btn btn-ghost btn-sm device-reset" type="button" data-id="' +
+              user.id +
+              '" data-name="' +
+              escapeHtml(user.fullName) +
+              '">Reset device</button>'
+            : '<span class="small muted">No reset needed</span>';
+          return (
+            '<tr><td><strong>' +
+            escapeHtml(user.fullName) +
+            '</strong></td><td>' +
+            escapeHtml(user.phone) +
+            '</td><td>' +
+            escapeHtml(user.department) +
+            '</td><td>' +
+            status +
+            '</td><td>' +
+            action +
+            '</td></tr>'
+          );
+        })
+        .join('');
+
+      deviceUsersBody.querySelectorAll('.device-reset').forEach((button) =>
+        button.addEventListener('click', () =>
+          resetDevice(button.dataset.id, button.dataset.name)
+        )
+      );
+    } catch (err) {
+      handleAuthError(err);
+      deviceUsersBody.innerHTML =
+        '<tr><td colspan="5" class="muted">' + escapeHtml(err.message) + '</td></tr>';
+    }
+  }
+
+  async function resetDevice(userId, fullName) {
+    if (!confirm('Reset the device lock for ' + fullName + '? They must sign in again on the device they want to use.')) {
+      return;
+    }
+
+    adminAlert.innerHTML = '';
+    try {
+      await api('/admin/users/' + encodeURIComponent(userId) + '/device-reset', {
+        method: 'POST',
+        admin: true,
+      });
+      toast('Device lock reset. The student can now sign in on their chosen device.', 'success');
+      loadDeviceUsers();
+    } catch (err) {
+      handleAuthError(err);
+      adminAlert.innerHTML = '<div class="alert error">' + escapeHtml(err.message) + '</div>';
     }
   }
 

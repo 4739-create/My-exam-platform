@@ -11,8 +11,10 @@
   function paymentAction(p) {
     if (p.status === 'approved') {
       return (
-        '<a class="btn btn-sm" href="exam.html?exam=' + p.examId + '">Document</a> ' +
-        '<a class="btn btn-outline btn-sm" href="mock.html?exam=' + p.examId + '">Mock Exam</a>'
+        '<div class="study-actions payment-study-actions">' +
+        '<a class="btn btn-sm study-document" href="exam.html?exam=' + p.examId + '">Read document</a>' +
+        '<a class="btn btn-outline btn-sm study-mock" href="mock.html?exam=' + p.examId + '">Take mock exam</a>' +
+        '</div>'
       );
     }
     if (p.status === 'pending') {
@@ -40,7 +42,7 @@
             '<td><span class="small">' + escapeHtml(p.transactionRef) + '</span></td>' +
             '<td>' + statusBadge(p.status) + (p.note ? '<br><span class="small muted">' + escapeHtml(p.note) + '</span>' : '') + '</td>' +
             '<td class="small">' + escapeHtml((p.submittedAt || '').replace('T', ' ')) + '</td>' +
-            '<td>' + paymentAction(p) + '</td>' +
+            '<td class="dashboard-action-cell">' + paymentAction(p) + '</td>' +
             '</tr>'
         )
         .join('');
@@ -58,25 +60,36 @@
       const dept = String((Auth.user && Auth.user.department) || '').trim().toLowerCase();
       const mine = dept
         ? exams.filter((exam) => String(exam.department || '').trim().toLowerCase() === dept)
-        : exams;
-      const list = mine.length ? mine : exams;
+        : [];
 
       if (title) {
-        title.textContent = mine.length ? 'Your department package' : 'Available exam packages';
+        title.textContent = 'Your department package';
       }
       if (subtitle) {
-        subtitle.textContent = mine.length
-          ? 'This package matches the department you selected during registration.'
-          : 'No package is available for your department yet. Browse the packages below.';
+        subtitle.textContent = dept
+          ? 'Only packages for ' + (Auth.user && Auth.user.department) + ' are shown here.'
+          : 'Your account does not have a department selected.';
       }
 
-      grid.innerHTML = list
+      if (!dept || !mine.length) {
+        grid.innerHTML =
+          '<div class="card"><p class="muted">' +
+          (dept
+            ? 'There are no exam packages available for your department yet.'
+            : 'Please contact the administrator to update your department.') +
+          '</p></div>';
+        return;
+      }
+
+      grid.innerHTML = mine
         .map((exam) => {
           let action;
           if (exam.access === 'approved') {
             action =
-              '<a class="btn btn-sm" href="exam.html?exam=' + exam.id + '">Open</a>' +
-              '<a class="btn btn-outline btn-sm" href="mock.html?exam=' + exam.id + '">Mock</a>';
+              '<div class="study-actions package-study-actions">' +
+              '<a class="btn btn-sm study-document" href="exam.html?exam=' + exam.id + '">Read</a>' +
+              '<a class="btn btn-outline btn-sm study-mock" href="mock.html?exam=' + exam.id + '">Practice</a>' +
+              '</div>';
           } else if (exam.access === 'pending') {
             action = '<span class="status pending">Pending</span>';
           } else {
@@ -104,12 +117,25 @@
       Auth.user = data.user;
       document.getElementById('welcome').textContent =
         'Welcome, ' + data.user.fullName + ' (' + data.user.department + ').';
+      return true;
     } catch (err) {
-      if (err.status === 401) window.App.logout();
+      if (err.code === 'DEVICE_LOCKED') {
+        location.href = 'login.html?device=locked';
+      } else if (err.status === 401) {
+        window.App.logout();
+      } else {
+        document.getElementById('alertBox').innerHTML =
+          '<div class="alert error">' + escapeHtml(err.message) + '</div>';
+      }
+      return false;
     }
   }
 
-  loadUser();
-  loadPayments();
-  loadCatalog();
+  async function initialize() {
+    if (!(await loadUser())) return;
+    loadPayments();
+    loadCatalog();
+  }
+
+  initialize();
 })();

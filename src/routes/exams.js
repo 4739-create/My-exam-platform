@@ -1,6 +1,6 @@
 const express = require('express');
 const db = require('../db');
-const { verifyToken } = require('../lib/auth');
+const { verifyToken, isBoundDevice, DEVICE_LOCKED_ERROR } = require('../lib/auth');
 const { hasApprovedAccess, hasPendingPayment } = require('../lib/access');
 
 const router = express.Router();
@@ -9,7 +9,15 @@ function optionalAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : req.cookies && req.cookies.token;
   const payload = token ? verifyToken(token) : null;
-  if (payload && payload.sub) req.user = payload;
+  if (payload && payload.sub) {
+    if (payload.role === 'student' && !isBoundDevice(req, payload.sub)) {
+      return res.status(403).json({
+        error: DEVICE_LOCKED_ERROR,
+        code: 'DEVICE_LOCKED',
+      });
+    }
+    req.user = payload;
+  }
   return next();
 }
 

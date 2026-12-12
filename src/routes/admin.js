@@ -35,6 +35,46 @@ router.get('/stats', requireAdmin, (req, res) => {
   return res.json({ total, pending, approved, rejected, students, revenue, attempts });
 });
 
+router.get('/users', requireAdmin, (req, res) => {
+  const users = db
+    .prepare(
+      `SELECT id, full_name, phone, department, device_token_hash
+       FROM users WHERE role = 'student' ORDER BY full_name`
+    )
+    .all()
+    .map((user) => ({
+      id: user.id,
+      fullName: user.full_name,
+      phone: user.phone,
+      department: user.department,
+      deviceLocked: Boolean(user.device_token_hash),
+    }));
+
+  return res.json({ users });
+});
+
+router.post('/users/:id/device-reset', requireAdmin, (req, res) => {
+  const userId = Number(req.params.id);
+  if (!Number.isSafeInteger(userId) || userId < 1) {
+    return res.status(400).json({ error: 'A valid student ID is required.' });
+  }
+
+  const user = db
+    .prepare("SELECT id, full_name FROM users WHERE id = ? AND role = 'student'")
+    .get(userId);
+  if (!user) return res.status(404).json({ error: 'Student account not found.' });
+
+  db.prepare('UPDATE users SET device_token_hash = NULL WHERE id = ?').run(userId);
+  db.prepare('INSERT INTO audit_log (user_id, action, details, ip) VALUES (?, ?, ?, ?)').run(
+    userId,
+    'student_device_reset',
+    `Device lock reset by administrator for ${user.full_name}.`,
+    req.ip || ''
+  );
+
+  return res.json({ userId, deviceLocked: false });
+});
+
 router.get('/payments', requireAdmin, (req, res) => {
   const status = req.query.status;
   const validStatuses = ['pending', 'approved', 'rejected'];
