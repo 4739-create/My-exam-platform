@@ -6,6 +6,7 @@
 
   const params = new URLSearchParams(location.search);
   const examId = params.get('exam');
+  const subject = params.get('subject');
   const examArea = document.getElementById('examArea');
   const introCard = document.getElementById('introCard');
   const questionsEl = document.getElementById('questions');
@@ -93,7 +94,7 @@
       const result = await api('/exams/' + examId + '/submit', {
         method: 'POST',
         auth: true,
-        body: { answers: collectAnswers() },
+        body: { answers: collectAnswers(), subject },
       });
       showResult(result);
     } catch (err) {
@@ -144,13 +145,30 @@
     window.scrollTo(0, 0);
   }
 
+  async function renderSubjectChooser() {
+    try {
+      const { exam } = await api('/exams/' + examId, { auth: true });
+      const choices = (exam.subjects || [])
+        .map((name) =>
+          '<a class="btn btn-sm" href="mock.html?exam=' + encodeURIComponent(examId) +
+          '&subject=' + encodeURIComponent(name) + '">' + escapeHtml(name) + '</a>'
+        )
+        .join('');
+      alertBox.innerHTML =
+        '<div class="alert info"><strong>Choose a subject</strong><div class="subject-actions mt">' +
+        choices + '</div></div>';
+    } catch (chooserErr) {
+      alertBox.innerHTML = '<div class="alert error">' + escapeHtml(chooserErr.message) + '</div>';
+    }
+  }
+
   async function load() {
     if (!examId) {
       introCard.innerHTML = '<div class="alert error">No exam selected.</div>';
       return;
     }
     try {
-      const data = await api('/exams/' + examId + '/questions', { auth: true });
+      const data = await api('/exams/' + examId + '/questions' + (subject ? '?subject=' + encodeURIComponent(subject) : ''), { auth: true });
       document.getElementById('examTitle').textContent = data.exam.title;
       document.title = data.exam.title + ' Mock Exam | Exit Exam Prep';
       introCard.innerHTML =
@@ -175,6 +193,8 @@
           '<div class="alert error">Access locked. Your payment must be approved first. ' +
           '<a href="payment.html?exam=' + escapeHtml(examId) + '">Go to payment</a> or ' +
           '<a href="dashboard.html">check your status</a>.</div>';
+      } else if (err.status === 400 && !subject) {
+        renderSubjectChooser();
       } else {
         alertBox.innerHTML = '<div class="alert error">' + escapeHtml(err.message) + '</div>';
       }

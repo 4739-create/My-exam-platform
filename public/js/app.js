@@ -167,7 +167,6 @@
           (l) => {
             const classes = [];
             if (l.href === active) classes.push('active');
-            if (l.href === 'register.html') classes.push('nav-register');
             return (
               '<a href="' + l.href + '"' + (classes.length ? ' class="' + classes.join(' ') + '"' : '') + '>' +
               l.label +

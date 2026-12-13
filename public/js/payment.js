@@ -42,6 +42,9 @@
       document.getElementById('examDept').textContent = exam.department;
       document.getElementById('examMeta').innerHTML =
         '<span>' + exam.questionCount + ' questions</span><span>' + exam.duration + ' minutes</span>';
+      document.getElementById('examSubjects').innerHTML = (exam.subjects || [])
+        .map((subject) => '<span>' + escapeHtml(subject) + '</span>')
+        .join('');
       document.getElementById('payAmount').textContent = money(exam.price);
       document.getElementById('telebirrAccount').textContent = cfg.telebirrAccount;
 

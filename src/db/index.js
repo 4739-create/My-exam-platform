@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS exams (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   title       TEXT    NOT NULL,
   department  TEXT    NOT NULL,
+  subject     TEXT    NOT NULL DEFAULT '',
   price       REAL    NOT NULL DEFAULT 0,
   duration    INTEGER NOT NULL DEFAULT 60,
   description TEXT    NOT NULL DEFAULT '',
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS exams (
 CREATE TABLE IF NOT EXISTS questions (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   exam_id        INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+  subject        TEXT    NOT NULL DEFAULT '',
   question_text  TEXT    NOT NULL,
   option_a       TEXT    NOT NULL,
   option_b       TEXT    NOT NULL,
@@ -114,6 +116,14 @@ ensureColumns('payments', [
   ['checkout_url', "TEXT NOT NULL DEFAULT ''"],
   ['provider_status', "TEXT NOT NULL DEFAULT ''"],
   ['raw_response', "TEXT NOT NULL DEFAULT ''"],
+]);
+
+ensureColumns('exams', [
+  ['subject', "TEXT NOT NULL DEFAULT ''"],
+]);
+
+ensureColumns('questions', [
+  ['subject', "TEXT NOT NULL DEFAULT ''"],
 ]);
 
 ensureColumns('users', [['device_token_hash', 'TEXT']]);

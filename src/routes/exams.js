@@ -28,12 +28,39 @@ function accessState(userId, examId) {
   return 'locked';
 }
 
+function subjectsForDepartment(department) {
+  const normalized = String(department || '').trim().toLowerCase();
+  if (normalized === 'grade 12 natural science') {
+    return ['English', 'Mathematics', 'Scholastic Aptitude', 'Biology', 'Physics', 'Chemistry'];
+  }
+  if (normalized === 'grade 12 social science') {
+    return ['English', 'Mathematics', 'Scholastic Aptitude', 'History', 'Geography', 'Economics'];
+  }
+  return [];
+}
+
+function subjectDocument(document, subject) {
+  if (!subject) return document;
+  const marker = `=== SUBJECT: ${subject} ===`;
+  const start = document.indexOf(marker);
+  if (start < 0) return document;
+  const contentStart = start + marker.length;
+  const nextMarker = document.indexOf('\n=== SUBJECT:', contentStart);
+  return document.slice(contentStart, nextMarker < 0 ? undefined : nextMarker).trim();
+}
+
+function combinedDocument(document) {
+  return String(document).replace(/=== SUBJECT: ([^=]+) ===/g, '\n\n$1\n\n');
+}
+
 router.get('/', optionalAuth, (req, res) => {
   const exams = db
     .prepare(
-      `SELECT e.id, e.title, e.department, e.price, e.duration, e.description,
+      `SELECT e.id, e.title, e.department, e.subject, e.price, e.duration, e.description,
               (SELECT COUNT(*) FROM questions q WHERE q.exam_id = e.id) AS question_count
-       FROM exams e ORDER BY e.department`
+       FROM exams e
+       WHERE NOT (e.department LIKE 'Grade 12%' AND e.subject != '')
+       ORDER BY e.department`
     )
     .all();
 
@@ -41,6 +68,8 @@ router.get('/', optionalAuth, (req, res) => {
     id: e.id,
     title: e.title,
     department: e.department,
+    subject: e.subject,
+    subjects: subjectsForDepartment(e.department),
     price: e.price,
     duration: e.duration,
     description: e.description,
@@ -54,7 +83,7 @@ router.get('/', optionalAuth, (req, res) => {
 router.get('/:id', optionalAuth, (req, res) => {
   const exam = db
     .prepare(
-      `SELECT e.id, e.title, e.department, e.price, e.duration, e.description,
+      `SELECT e.id, e.title, e.department, e.subject, e.price, e.duration, e.description,
               (SELECT COUNT(*) FROM questions q WHERE q.exam_id = e.id) AS question_count
        FROM exams e WHERE e.id = ?`
     )
@@ -67,6 +96,8 @@ router.get('/:id', optionalAuth, (req, res) => {
       id: exam.id,
       title: exam.title,
       department: exam.department,
+      subject: exam.subject,
+      subjects: subjectsForDepartment(exam.department),
       price: exam.price,
       duration: exam.duration,
       description: exam.description,
@@ -87,10 +118,15 @@ router.get('/:id/document', optionalAuth, (req, res) => {
   }
 
   const student = db.prepare('SELECT full_name, phone FROM users WHERE id = ?').get(req.user.sub);
+  const subject = String(req.query.subject || '').trim();
+  const allowedSubjects = subjectsForDepartment(exam.department);
+  if (subject && allowedSubjects.length && !allowedSubjects.includes(subject)) {
+    return res.status(400).json({ error: 'Please choose a subject.' });
+  }
 
   return res.json({
-    document: exam.document,
-    title: exam.title,
+    document: subject ? subjectDocument(exam.document, subject) : combinedDocument(exam.document),
+    title: subject ? `${subject} - ${exam.title}` : exam.title,
     watermark: `${student.full_name} | ${student.phone}`,
   });
 });
@@ -105,12 +141,22 @@ router.get('/:id/questions', optionalAuth, (req, res) => {
     return res.status(403).json({ error: 'Access locked. Payment approval is required to take this mock exam.' });
   }
 
-  const questions = db
-    .prepare(
-      `SELECT id, question_text, option_a, option_b, option_c, option_d, order_index
-       FROM questions WHERE exam_id = ? ORDER BY order_index`
-    )
-    .all(exam.id)
+  const subject = String(req.query.subject || '').trim();
+  const allowedSubjects = subjectsForDepartment(exam.department);
+  if (allowedSubjects.length && !allowedSubjects.includes(subject)) {
+    return res.status(400).json({ error: 'Please choose a subject.' });
+  }
+
+  const questionRows = subject
+    ? db.prepare(
+        `SELECT id, question_text, option_a, option_b, option_c, option_d, order_index
+         FROM questions WHERE exam_id = ? AND subject = ? ORDER BY order_index`
+      ).all(exam.id, subject)
+    : db.prepare(
+        `SELECT id, question_text, option_a, option_b, option_c, option_d, order_index
+         FROM questions WHERE exam_id = ? ORDER BY order_index`
+      ).all(exam.id);
+  const questions = questionRows
     .map((q) => ({
       id: q.id,
       text: q.question_text,
@@ -118,7 +164,12 @@ router.get('/:id/questions', optionalAuth, (req, res) => {
     }));
 
   return res.json({
-    exam: { id: exam.id, title: exam.title, duration: exam.duration, questionCount: questions.length },
+    exam: {
+      id: exam.id,
+      title: subject ? `${subject} - ${exam.title}` : exam.title,
+      duration: exam.duration,
+      questionCount: questions.length,
+    },
     questions,
   });
 });
@@ -134,9 +185,16 @@ router.post('/:id/submit', optionalAuth, (req, res) => {
   }
 
   const answers = (req.body && req.body.answers) || {};
-  const questions = db
-    .prepare('SELECT * FROM questions WHERE exam_id = ? ORDER BY order_index')
-    .all(exam.id);
+  const subject = String((req.body && req.body.subject) || '').trim();
+  const allowedSubjects = subjectsForDepartment(exam.department);
+  if (allowedSubjects.length && !allowedSubjects.includes(subject)) {
+    return res.status(400).json({ error: 'Please choose a subject.' });
+  }
+  const questions = subject
+    ? db.prepare('SELECT * FROM questions WHERE exam_id = ? AND subject = ? ORDER BY order_index')
+      .all(exam.id, subject)
+    : db.prepare('SELECT * FROM questions WHERE exam_id = ? ORDER BY order_index')
+      .all(exam.id);
 
   let score = 0;
   const review = questions.map((q) => {

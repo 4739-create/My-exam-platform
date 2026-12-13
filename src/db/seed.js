@@ -1,5 +1,165 @@
 const db = require('./index');
 
+const GRADE12_SUBJECT_DATA = {
+  English: {
+    notes: [
+      'Identify the main idea, context, grammar, tense and sentence meaning.',
+      'Choose words that fit the context and use correct punctuation and agreement.',
+      'Read passages carefully before selecting an answer.',
+    ],
+    questions: [
+      ['Which word completes: "She ___ to school every day."?', 'go', 'goes', 'going', 'gone', 'B', '"She" takes the third-person singular present-tense verb "goes."'],
+      ['Which word is closest in meaning to "rapid"?', 'Slow', 'Quick', 'Quiet', 'Weak', 'B', '"Rapid" and "quick" both describe something happening fast.'],
+      ['Which word is the opposite of "scarce"?', 'Rare', 'Limited', 'Abundant', 'Small', 'C', '"Abundant" means existing in large quantity, the opposite of scarce.'],
+      ['Choose the correctly punctuated sentence.', 'I like books, and music.', 'I like books and music.', 'I, like books and music.', 'I like books and, music.', 'B', 'The second sentence uses the conjunction correctly without an unnecessary comma.'],
+      ['Which sentence uses the past tense correctly?', 'He walk home.', 'He walked home.', 'He walking home.', 'He walks home yesterday.', 'B', '"Walked" is the past-tense form of "walk."'],
+    ],
+  },
+  Mathematics: {
+    notes: [
+      'Use the quadratic formula to solve ax^2 + bx + c = 0.',
+      'Apply exponent, derivative and area formulas carefully.',
+      'Check units and simplify answers before choosing.',
+    ],
+    questions: [
+      ['What is the derivative of x^3?', '3x', '3x^2', 'x^2', 'x^3', 'B', 'The power rule gives d(x^n)/dx = n*x^(n-1), so d(x^3)/dx = 3x^2.'],
+      ['What are the solutions of x^2 - 5x + 6 = 0?', '2 and 3', '-2 and -3', '1 and 6', '-1 and -6', 'A', 'The expression factors as (x - 2)(x - 3), so x is 2 or 3.'],
+      ['What is the area of a triangle with base 8 and height 5?', '20', '40', '13', '26', 'A', 'Area = 1/2 * base * height = 1/2 * 8 * 5 = 20.'],
+      ['What is 2^5?', '10', '25', '32', '64', 'C', '2^5 means 2 multiplied by itself five times, which equals 32.'],
+      ['A fair die is rolled. What is the probability of a 4?', '1/6', '1/4', '4/6', '1/2', 'A', 'A fair die has six equally likely outcomes, and one outcome is 4.'],
+    ],
+  },
+  'Scholastic Aptitude': {
+    notes: [
+      'Analyze patterns, sequences, relationships and logical statements.',
+      'Use elimination and careful reading for verbal and numerical reasoning.',
+      'Check every option before selecting the best answer.',
+    ],
+    questions: [
+      ['Which number comes next: 2, 4, 8, 16, ___?', '20', '24', '32', '30', 'C', 'Each number is doubled, so the next number after 16 is 32.'],
+      ['Book is to reading as fork is to:', 'Cooking', 'Eating', 'Cutting', 'Serving', 'B', 'A book is used for reading and a fork is used for eating.'],
+      ['Which number is the odd one out?', '12', '18', '24', '25', 'D', '12, 18 and 24 are divisible by 6, while 25 is not.'],
+      ['If all roses are flowers and all flowers are plants, then all roses are:', 'Animals', 'Plants', 'Minerals', 'Trees', 'B', 'The two statements imply that roses belong to the group of plants.'],
+      ['A person walks 3 km east, then 4 km north. How far is the person from the starting point?', '5 km', '7 km', '1 km', '12 km', 'A', 'The route forms a 3-4-5 right triangle, so the distance is 5 km.'],
+    ],
+  },
+  Biology: {
+    notes: [
+      'Photosynthesis converts light energy into chemical energy.',
+      'DNA stores genetic information in complementary strands.',
+      'Mitosis produces two genetically identical daughter cells.',
+    ],
+    questions: [
+      ['Which process converts light energy into chemical energy in plants?', 'Respiration', 'Photosynthesis', 'Fermentation', 'Transpiration', 'B', 'Photosynthesis uses light energy to produce glucose from carbon dioxide and water.'],
+      ['Which molecule carries genetic information?', 'ATP', 'DNA', 'Glucose', 'Water', 'B', 'DNA stores hereditary information in its nucleotide sequence.'],
+      ['Which organelle is the site of aerobic respiration?', 'Nucleus', 'Mitochondrion', 'Ribosome', 'Vacuole', 'B', 'Mitochondria produce most ATP during aerobic respiration.'],
+      ['What is the basic unit of life?', 'Tissue', 'Organ', 'Cell', 'System', 'C', 'The cell is the basic structural and functional unit of living organisms.'],
+      ['Which blood cells help defend the body against infection?', 'Red blood cells', 'White blood cells', 'Platelets', 'Plasma', 'B', 'White blood cells identify and fight pathogens.'],
+    ],
+  },
+  Physics: {
+    notes: [
+      'Newton\'s second law is Force = mass * acceleration.',
+      'Kinetic energy is 1/2 * mass * velocity^2.',
+      'Current is charge divided by time and resistance is voltage divided by current.',
+    ],
+    questions: [
+      ['According to Newton\'s second law, force equals:', 'Mass / acceleration', 'Mass * acceleration', 'Velocity / time', 'Energy * time', 'B', 'Newton\'s second law is F = ma.'],
+      ['What is the SI unit of electric current?', 'Volt', 'Ohm', 'Ampere', 'Watt', 'C', 'The ampere is the SI unit of electric current.'],
+      ['A 2 kg object moves at 3 m/s. What is its kinetic energy?', '3 J', '6 J', '9 J', '18 J', 'C', 'Kinetic energy = 1/2 * 2 * 3^2 = 9 J.'],
+      ['Which quantity is measured in volts?', 'Current', 'Resistance', 'Potential difference', 'Power', 'C', 'Potential difference is measured in volts.'],
+      ['What is the acceleration due to gravity near Earth\'s surface?', 'About 9.8 m/s^2', 'About 3 m/s^2', 'About 100 m/s^2', 'About 0 m/s^2', 'A', 'The standard acceleration due to gravity near Earth is about 9.8 m/s^2.'],
+    ],
+  },
+  Chemistry: {
+    notes: [
+      'The atomic number equals the number of protons.',
+      'Acids donate protons and bases accept protons.',
+      'The pH of a neutral solution at room temperature is approximately 7.',
+    ],
+    questions: [
+      ['Which particle determines the atomic number?', 'Electron', 'Neutron', 'Proton', 'Photon', 'C', 'The atomic number is the number of protons in the nucleus.'],
+      ['What is the pH of a neutral solution at room temperature?', '0', '7', '14', '1', 'B', 'A neutral solution has a pH of approximately 7.'],
+      ['Which substance is an acid?', 'NaOH', 'HCl', 'NaCl', 'H2O', 'B', 'Hydrochloric acid, HCl, donates protons in solution.'],
+      ['Which gas is produced when an acid reacts with a metal carbonate?', 'Oxygen', 'Hydrogen', 'Carbon dioxide', 'Nitrogen', 'C', 'Acids reacting with carbonates produce carbon dioxide, water and a salt.'],
+      ['What is the chemical formula for water?', 'H2O', 'CO2', 'NaCl', 'O2', 'A', 'A water molecule contains two hydrogen atoms and one oxygen atom.'],
+    ],
+  },
+  History: {
+    notes: [
+      'Primary sources are original records created during the period studied.',
+      'Chronology arranges events in the order in which they occurred.',
+      'Compare sources and check their reliability before drawing conclusions.',
+    ],
+    questions: [
+      ['A document written during the event studied is a:', 'Secondary source', 'Primary source', 'Fictional source', 'Map legend', 'B', 'A primary source is an original record from the period under investigation.'],
+      ['Chronology is the arrangement of events by:', 'Importance', 'Date or sequence', 'Location', 'Author', 'B', 'Chronology arranges events in the order they occurred.'],
+      ['Which source is usually a primary source?', 'A modern textbook', 'A diary from the period', 'A later encyclopedia', 'A documentary made today', 'B', 'A diary written during the period is an original firsthand record.'],
+      ['Why should historians compare several sources?', 'To avoid all evidence', 'To check reliability and identify bias', 'To make every source identical', 'To remove dates', 'B', 'Comparing sources helps check reliability and recognize different perspectives or bias.'],
+      ['A century contains how many years?', '10', '100', '1,000', '1', 'B', 'A century is a period of 100 years.'],
+    ],
+  },
+  Geography: {
+    notes: [
+      'Latitude measures distance north or south of the equator.',
+      'Longitude measures distance east or west of the Prime Meridian.',
+      'Climate is the long-term pattern of temperature and precipitation.',
+    ],
+    questions: [
+      ['Which line is the starting point for measuring longitude?', 'Equator', 'Prime Meridian', 'Tropic of Cancer', 'International Date Line', 'B', 'Longitude is measured east or west from the Prime Meridian.'],
+      ['Which line measures distance north or south of the equator?', 'Latitude', 'Longitude', 'Prime Meridian', 'Date Line', 'A', 'Latitude measures angular distance north or south of the equator.'],
+      ['Climate describes:', 'A single day\'s weather', 'Long-term weather patterns', 'Only rainfall', 'Only temperature', 'B', 'Climate is the long-term pattern of temperature and precipitation.'],
+      ['Which instrument measures atmospheric pressure?', 'Thermometer', 'Barometer', 'Anemometer', 'Rain gauge', 'B', 'A barometer measures atmospheric pressure.'],
+      ['The largest continent is:', 'Africa', 'Europe', 'Asia', 'Australia', 'C', 'Asia is the largest continent by area.'],
+    ],
+  },
+  Economics: {
+    notes: [
+      'Scarcity exists because resources are limited and wants are unlimited.',
+      'Demand generally rises when price falls, other factors being constant.',
+      'GDP measures final goods and services produced within a country.',
+    ],
+    questions: [
+      ['What does GDP measure?', 'Total population', 'Final goods and services produced within a country', 'Government budget', 'Exports only', 'B', 'GDP is the total value of final goods and services produced within a country.'],
+      ['When the price of a normal good decreases, quantity demanded usually:', 'Decreases', 'Increases', 'Becomes zero', 'Stays the same', 'B', 'The law of demand states that quantity demanded rises as price falls.'],
+      ['The basic economic problem is:', 'Inflation', 'Scarcity', 'Unemployment', 'Taxation', 'B', 'Scarcity arises because resources are limited while wants are unlimited.'],
+      ['Which is a factor of production?', 'Money only', 'Land', 'Price', 'Demand', 'B', 'Land is one of the four main factors of production.'],
+      ['Opportunity cost is:', 'The total cost of every choice', 'The value of the next best alternative forgone', 'A government tax', 'A fixed price', 'B', 'Opportunity cost is the value of the best alternative that is sacrificed.'],
+    ],
+  },
+};
+
+function createGrade12Exams() {
+  const streams = [
+    {
+      department: 'Grade 12 Natural Science',
+      subjects: ['English', 'Mathematics', 'Scholastic Aptitude', 'Biology', 'Physics', 'Chemistry'],
+    },
+    {
+      department: 'Grade 12 Social Science',
+      subjects: ['English', 'Mathematics', 'Scholastic Aptitude', 'History', 'Geography', 'Economics'],
+    },
+  ];
+
+  return streams.map((stream) => {
+    return {
+      title: `${stream.department} Entrance Exam Preparation`,
+      department: stream.department,
+      subject: '',
+      price: 150,
+      duration: 60,
+      description: `Subjects: ${stream.subjects.join(', ')}.`,
+      document: `GRADE 12 ${stream.department.replace('Grade 12 ', '').toUpperCase()} ENTRANCE - STUDY DOCUMENT\n\n${stream.subjects.map((subject) => {
+        const data = GRADE12_SUBJECT_DATA[subject];
+        return `=== SUBJECT: ${subject} ===\n${data.notes.map((note) => `- ${note}`).join('\n')}`;
+      }).join('\n\n')}`,
+      questions: stream.subjects.flatMap((subject) =>
+        GRADE12_SUBJECT_DATA[subject].questions.map((q) => ({ subject, data: q }))
+      ),
+    };
+  });
+}
+
 const EXAMS = [
   {
     title: 'Computer Science Exit Exam Preparation',
@@ -221,36 +381,63 @@ const EXAMS = [
       ['In project scheduling, the critical path is:', 'The shortest path through the network', 'The longest duration path that determines project duration', 'A path with the largest float', 'The cheapest sequence of activities', 'B', 'The critical path is the longest duration path through the network; any delay on it delays the whole project and it has zero float.'],
     ],
   },
+  ...createGrade12Exams(),
 ];
 
 function seed() {
-  const count = db.prepare('SELECT COUNT(*) AS c FROM exams').get().c;
-  if (count > 0) return false;
-
   const insertExam = db.prepare(
-    'INSERT INTO exams (title, department, price, duration, description, document) VALUES (?, ?, ?, ?, ?, ?)'
+    'INSERT INTO exams (title, department, subject, price, duration, description, document) VALUES (?, ?, ?, ?, ?, ?, ?)'
   );
   const insertQuestion = db.prepare(
-    `INSERT INTO questions (exam_id, question_text, option_a, option_b, option_c, option_d, correct_option, explanation, order_index)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO questions (exam_id, subject, question_text, option_a, option_b, option_c, option_d, correct_option, explanation, order_index)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
+  const updateExam = db.prepare(
+    'UPDATE exams SET title = ?, department = ?, subject = ?, price = ?, duration = ?, description = ?, document = ? WHERE id = ?'
+  );
+  const deleteQuestions = db.prepare('DELETE FROM questions WHERE exam_id = ?');
+  const findExam = db.prepare('SELECT id FROM exams WHERE title = ?');
+  let changed = false;
 
   for (const exam of EXAMS) {
-    const info = insertExam.run(
-      exam.title,
-      exam.department,
-      exam.price,
-      exam.duration,
-      exam.description,
-      exam.document
-    );
-    const examId = Number(info.lastInsertRowid);
+    let existing = findExam.get(exam.title);
+    let examId;
+    if (existing) {
+      if (!exam.department.startsWith('Grade 12')) continue;
+      examId = existing.id;
+      updateExam.run(
+        exam.title,
+        exam.department,
+        exam.subject || '',
+        exam.price,
+        exam.duration,
+        exam.description,
+        exam.document,
+        examId
+      );
+      deleteQuestions.run(examId);
+      changed = true;
+    } else {
+      const info = insertExam.run(
+        exam.title,
+        exam.department,
+        exam.subject || '',
+        exam.price,
+        exam.duration,
+        exam.description,
+        exam.document
+      );
+      examId = Number(info.lastInsertRowid);
+      changed = true;
+    }
     exam.questions.forEach((q, index) => {
-      const [text, a, b, c, d, correct, explanation] = q;
-      insertQuestion.run(examId, text, a, b, c, d, correct, explanation, index + 1);
+      const subject = q.subject || '';
+      const data = q.data || q;
+      const [text, a, b, c, d, correct, explanation] = data;
+      insertQuestion.run(examId, subject, text, a, b, c, d, correct, explanation, index + 1);
     });
   }
-  return true;
+  return changed;
 }
 
 module.exports = seed;

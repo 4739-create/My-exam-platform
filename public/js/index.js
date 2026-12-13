@@ -29,6 +29,19 @@
     return '<a class="btn btn-sm" href="payment.html?exam=' + exam.id + '">Pay &amp; Unlock</a>';
   }
 
+  function packageType(exam) {
+    return String(exam.department || '').trim().toLowerCase().startsWith('grade 12')
+      ? 'Grade 12 Entrance'
+      : 'Higher Education Exit';
+  }
+
+  function subjectList(exam) {
+    if (!exam.subjects || !exam.subjects.length) return '';
+    return '<div class="subject-list" aria-label="Included subjects">' +
+      exam.subjects.map((subject) => '<span>' + escapeHtml(subject) + '</span>').join('') +
+      '</div>';
+  }
+
   async function loadCatalog() {
     const grid = document.getElementById('catalogGrid');
     try {
@@ -50,13 +63,13 @@
       const heading = document.getElementById('catalogHeading');
       const description = document.getElementById('catalogDescription');
       const registerLink = document.getElementById('catalogRegisterLink');
-      if (heading) heading.textContent = isStudent ? 'Your department package' : 'Explore exam packages';
+      if (heading) heading.textContent = isStudent ? 'Your exam package' : 'Exit & Grade 12 Entrance Exam Packages';
       if (description) {
         description.textContent = isStudent
           ? department
             ? 'Packages available for ' + department + '.'
             : 'Your account does not have a department selected.'
-          : 'Find a package for your department and start preparing with confidence.';
+          : 'Choose a higher education exit exam or Grade 12 entrance preparation package.';
       }
       if (registerLink && isStudent) registerLink.classList.add('hidden');
 
@@ -74,9 +87,11 @@
         .map(
           (exam) =>
             '<article class="card exam-card">' +
+            '<span class="exam-type">' + packageType(exam) + '</span>' +
             '<span class="dept">' + escapeHtml(exam.department) + '</span>' +
             '<h3>' + escapeHtml(exam.title) + '</h3>' +
             '<p class="muted small">' + escapeHtml(exam.description) + '</p>' +
+            subjectList(exam) +
             '<div class="exam-meta">' +
             '<span>' + exam.questionCount + ' questions</span>' +
             '<span>' + exam.duration + ' minutes</span>' +

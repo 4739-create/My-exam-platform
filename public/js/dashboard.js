@@ -58,16 +58,24 @@
     try {
       const { exams } = await api('/exams', { auth: true });
       const dept = String((Auth.user && Auth.user.department) || '').trim().toLowerCase();
+      const isGrade12Student = dept.startsWith('grade 12 ');
       const mine = dept
-        ? exams.filter((exam) => String(exam.department || '').trim().toLowerCase() === dept)
+        ? exams.filter((exam) => {
+            const examDepartment = String(exam.department || '').trim().toLowerCase();
+            return isGrade12Student
+              ? examDepartment.startsWith('grade 12 ')
+              : examDepartment === dept;
+          })
         : [];
 
       if (title) {
-        title.textContent = 'Your department package';
+        title.textContent = isGrade12Student ? 'Grade 12 entrance packages' : 'Your department package';
       }
       if (subtitle) {
         subtitle.textContent = dept
-          ? 'Only packages for ' + (Auth.user && Auth.user.department) + ' are shown here.'
+          ? isGrade12Student
+            ? 'Choose between Natural Science and Social Science entrance preparation.'
+            : 'Only packages for ' + (Auth.user && Auth.user.department) + ' are shown here.'
           : 'Your account does not have a department selected.';
       }
 
@@ -85,8 +93,7 @@
         .map((exam) => {
           let action;
           if (exam.access === 'approved') {
-            action =
-              '<div class="study-actions package-study-actions">' +
+            action = '<div class="study-actions package-study-actions">' +
               '<a class="btn btn-sm study-document" href="exam.html?exam=' + exam.id + '">Read</a>' +
               '<a class="btn btn-outline btn-sm study-mock" href="mock.html?exam=' + exam.id + '">Practice</a>' +
               '</div>';

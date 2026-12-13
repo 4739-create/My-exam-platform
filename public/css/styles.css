@@ -66,8 +66,6 @@ header.site {
 .nav-links a:not(.btn):hover { background: var(--green-light); color: var(--green-dark); text-decoration: none; }
 .nav-links a.active:not(.btn) { color: var(--green-dark); background: var(--green-light); }
 .nav-user { font-weight: 600; color: var(--green-dark); padding: 0 .4rem; }
-.nav-links a.nav-register:not(.btn) { background: var(--green); color: #fff; }
-.nav-links a.nav-register:not(.btn):hover { background: var(--green-dark); color: #fff; text-decoration: none; }
 
 /* Buttons */
 .btn {
@@ -152,11 +150,16 @@ header.site {
 
 /* Exam cards */
 .exam-card { display: flex; flex-direction: column; }
+.exam-type { align-self: flex-start; margin-bottom: .55rem; padding: .18rem .55rem; border-radius: 999px; background: var(--green-light); color: var(--green-dark); font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .exam-card .dept { color: var(--green-dark); font-weight: 700; font-size: .82rem; text-transform: uppercase; letter-spacing: .5px; }
 .exam-card h3 { margin: .3rem 0 .5rem; font-size: 1.12rem; color: var(--ink); }
+.subject-list { display: flex; flex-wrap: wrap; gap: .35rem; margin: .25rem 0 .75rem; }
+.subject-list span { padding: .22rem .55rem; border: 1px solid #cde2d3; border-radius: 999px; background: #f5faf6; color: var(--green-dark); font-size: .76rem; font-weight: 700; }
 .exam-meta { display: flex; gap: 1rem; margin: .6rem 0; flex-wrap: wrap; color: var(--muted); font-size: .88rem; }
 .exam-price { font-size: 1.25rem; font-weight: 700; color: var(--green-dark); }
 .exam-card .actions { margin-top: auto; padding-top: .9rem; display: flex; gap: .5rem; flex-wrap: wrap; }
+.subject-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.subject-actions .btn { margin: 0; }
 .study-actions { display: flex; gap: .45rem; }
 .package-study-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 .package-study-actions .btn { padding: .48rem .6rem; font-size: .82rem; }
