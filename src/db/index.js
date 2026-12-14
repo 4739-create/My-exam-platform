@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS exam_attempts (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   student_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   exam_id     INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
+  subject     TEXT    NOT NULL DEFAULT '',
   start_time  TEXT    NOT NULL,
   end_time    TEXT,
   score       INTEGER NOT NULL DEFAULT 0,
@@ -87,6 +88,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
   details    TEXT NOT NULL DEFAULT '',
   ip         TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  phone      TEXT    NOT NULL,
+  request_type TEXT  NOT NULL DEFAULT 'forgot_password',
+  department TEXT    NOT NULL DEFAULT '',
+  contact_method TEXT NOT NULL DEFAULT 'phone',
+  contact_value TEXT  NOT NULL DEFAULT '',
+  status     TEXT    NOT NULL DEFAULT 'pending',
+  requested_at TEXT  NOT NULL DEFAULT (datetime('now')),
+  resolved_at TEXT,
+  resolved_by TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX IF NOT EXISTS idx_payments_student ON payments(student_id, exam_id);
@@ -126,8 +141,20 @@ ensureColumns('questions', [
   ['subject', "TEXT NOT NULL DEFAULT ''"],
 ]);
 
+ensureColumns('exam_attempts', [
+  ['subject', "TEXT NOT NULL DEFAULT ''"],
+]);
+
 ensureColumns('users', [['device_token_hash', 'TEXT']]);
 
+ensureColumns('password_reset_requests', [
+  ['request_type', "TEXT NOT NULL DEFAULT 'forgot_password'"],
+  ['department', "TEXT NOT NULL DEFAULT ''"],
+  ['contact_method', "TEXT NOT NULL DEFAULT 'phone'"],
+  ['contact_value', "TEXT NOT NULL DEFAULT ''"],
+]);
+
 db.exec('CREATE INDEX IF NOT EXISTS idx_payments_provider_ref ON payments(provider_ref);');
+db.exec('CREATE INDEX IF NOT EXISTS idx_password_reset_status ON password_reset_requests(status, requested_at);');
 
 module.exports = db;

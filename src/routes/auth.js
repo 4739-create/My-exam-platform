@@ -102,6 +102,73 @@ router.post('/logout', (req, res) => {
   return res.json({ ok: true });
 });
 
+router.post('/password-reset-request', (req, res) => {
+  const { mode, phone, fullName, department, contactMethod, contactValue } = req.body || {};
+  const requestType = mode === 'forgot_phone' ? 'forgot_phone' : 'forgot_password';
+  const normalizedContactMethod = ['phone', 'whatsapp', 'telegram'].includes(contactMethod)
+    ? contactMethod
+    : 'phone';
+  let normalizedContactValue = typeof contactValue === 'string' ? contactValue.trim() : '';
+  let user;
+
+  if (requestType === 'forgot_password') {
+    if (!isValidPhone(phone)) {
+      return res.status(400).json({ error: 'Please enter a valid Ethiopian phone number.' });
+    }
+    const normalized = normalizePhone(phone);
+    user = db.prepare('SELECT id, phone, department FROM users WHERE phone = ?').get(normalized);
+    if (!normalizedContactValue) normalizedContactValue = normalized;
+  } else {
+    if (!isNonEmptyString(fullName, 3) || !isNonEmptyString(department, 2)) {
+      return res.status(400).json({ error: 'Enter your full name and department.' });
+    }
+    const matches = db
+      .prepare(
+        `SELECT id, phone, department FROM users
+         WHERE LOWER(full_name) = LOWER(?) AND LOWER(department) = LOWER(?)`
+      )
+      .all(fullName.trim(), department.trim());
+    if (matches.length === 1) user = matches[0];
+  }
+
+  if (!normalizedContactValue) {
+    return res.status(400).json({ error: 'Enter a phone number or Telegram username for the administrator to contact you.' });
+  }
+  if (normalizedContactMethod !== 'telegram' && !isValidPhone(normalizedContactValue)) {
+    return res.status(400).json({ error: 'Enter a valid Ethiopian phone number for contact.' });
+  }
+  if (normalizedContactMethod !== 'telegram') {
+    normalizedContactValue = normalizePhone(normalizedContactValue);
+  } else {
+    normalizedContactValue = normalizedContactValue.replace(/^@/, '');
+  }
+
+  if (user) {
+    const pending = db
+      .prepare("SELECT id FROM password_reset_requests WHERE user_id = ? AND status = 'pending'")
+      .get(user.id);
+    if (!pending) {
+      db.prepare(
+        `INSERT INTO password_reset_requests
+         (user_id, phone, request_type, department, contact_method, contact_value)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(user.id, user.phone, requestType, user.department, normalizedContactMethod, normalizedContactValue);
+      notifyAdmin(
+        `🔐 <b>${requestType === 'forgot_phone' ? 'Phone number recovery' : 'Password reset'} requested</b>\n` +
+          `Name: ${fullName || 'Registered account'}\n` +
+          `Phone: ${user.phone}\n` +
+          `Department: ${user.department}\n` +
+          `Contact by ${normalizedContactMethod}: ${normalizedContactValue}\n` +
+          `Open the admin portal to verify the account and help the student.`
+      );
+    }
+  }
+
+  return res.json({
+    message: 'If the account matches, a recovery request has been sent to the administrator.',
+  });
+});
+
 router.get('/me', requireAuth, (req, res) => {
   const user = db
     .prepare('SELECT id, full_name, phone, department, role, created_at FROM users WHERE id = ?')

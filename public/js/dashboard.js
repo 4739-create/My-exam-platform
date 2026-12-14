@@ -71,6 +71,27 @@
       if (title) {
         title.textContent = isGrade12Student ? 'Grade 12 entrance packages' : 'Your department package';
       }
+
+      async function loadResults() {
+        const body = document.getElementById('resultsBody');
+        try {
+          const { attempts } = await api('/exams/attempts/mine', { auth: true });
+          if (!attempts.length) {
+            body.innerHTML = '<tr><td colspan="5" class="muted">No mock exam results yet.</td></tr>';
+            return;
+          }
+          body.innerHTML = attempts.map((attempt) =>
+            '<tr><td><strong>' + escapeHtml(attempt.examTitle) + '</strong><br>' +
+            '<span class="small muted">' + escapeHtml(attempt.department) + '</span></td>' +
+            '<td>' + escapeHtml(attempt.subject || 'All subjects') + '</td>' +
+            '<td>' + attempt.score + ' / ' + attempt.total + '</td>' +
+            '<td><strong>' + attempt.percentage + '%</strong></td>' +
+            '<td class="small">' + escapeHtml((attempt.endTime || '').replace('T', ' ')) + '</td></tr>'
+          ).join('');
+        } catch (err) {
+          body.innerHTML = '<tr><td colspan="5" class="muted">' + escapeHtml(err.message) + '</td></tr>';
+        }
+      }
       if (subtitle) {
         subtitle.textContent = dept
           ? isGrade12Student
@@ -142,6 +163,7 @@
     if (!(await loadUser())) return;
     loadPayments();
     loadCatalog();
+    loadResults();
   }
 
   initialize();

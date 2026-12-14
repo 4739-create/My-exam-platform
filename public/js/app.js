@@ -57,6 +57,10 @@
       const err = new Error((data && data.error) || 'Request failed (' + res.status + ')');
       err.status = res.status;
       err.code = data && data.code;
+      err.passwordReset = data && data.passwordReset;
+      err.delivered = data && data.delivered;
+      err.delivery = data && data.delivery;
+      err.botUsername = data && data.botUsername;
       if (err.code === 'DEVICE_LOCKED') {
         const hadStudentToken = Boolean(Auth.studentToken);
         Auth.clearStudent();

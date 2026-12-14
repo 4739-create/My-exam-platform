@@ -21,6 +21,8 @@
     loadPayments();
     loadAttempts();
     loadDeviceUsers();
+    loadPasswordResets();
+    loadPackages();
   }
 
   document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
@@ -59,6 +61,8 @@
     loadPayments();
     loadAttempts();
     loadDeviceUsers();
+    loadPasswordResets();
+    loadPackages();
   });
 
   async function loadStats() {
@@ -166,7 +170,8 @@
         .map(
           (a) =>
             '<tr><td>' + escapeHtml(a.student_name) + '</td><td>' + escapeHtml(a.student_phone) + '</td>' +
-            '<td>' + escapeHtml(a.exam_title) + '</td><td>' + a.score + ' / ' + a.total + '</td>' +
+            '<td>' + escapeHtml(a.exam_title) + (a.subject ? '<br><span class="small muted">' + escapeHtml(a.subject) + '</span>' : '') + '</td>' +
+            '<td>' + a.score + ' / ' + a.total + '</td>' +
             '<td class="small">' + escapeHtml((a.end_time || '').replace('T', ' ')) + '</td></tr>'
         )
         .join('');
@@ -249,6 +254,14 @@
       window.App.mountNav();
       showLogin();
       loginAlert.innerHTML = '<div class="alert error">Session expired. Please log in again.</div>';
+    }
+
+    function loadPasswordResets() {
+      if (window.AdminManagement) window.AdminManagement.loadPasswordResets();
+    }
+
+    function loadPackages() {
+      if (window.AdminManagement) window.AdminManagement.loadPackages();
     }
   }
 

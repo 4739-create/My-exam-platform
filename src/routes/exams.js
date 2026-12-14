@@ -80,6 +80,31 @@ router.get('/', optionalAuth, (req, res) => {
   return res.json({ exams: data });
 });
 
+router.get('/attempts/mine', optionalAuth, (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Please log in to continue.' });
+  const rows = db
+    .prepare(
+      `SELECT a.id, a.subject, a.score, a.total, a.end_time, e.title AS exam_title, e.department
+       FROM exam_attempts a
+       JOIN exams e ON e.id = a.exam_id
+       WHERE a.student_id = ?
+       ORDER BY a.end_time DESC`
+    )
+    .all(req.user.sub);
+  return res.json({
+    attempts: rows.map((r) => ({
+      id: r.id,
+      examTitle: r.exam_title,
+      department: r.department,
+      subject: r.subject,
+      score: r.score,
+      total: r.total,
+      percentage: r.total ? Math.round((r.score / r.total) * 100) : 0,
+      endTime: r.end_time,
+    })),
+  });
+});
+
 router.get('/:id', optionalAuth, (req, res) => {
   const exam = db
     .prepare(
@@ -215,9 +240,9 @@ router.post('/:id/submit', optionalAuth, (req, res) => {
   const total = questions.length;
   const now = new Date().toISOString();
   db.prepare(
-    `INSERT INTO exam_attempts (student_id, exam_id, start_time, end_time, score, total, answers_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(req.user.sub, exam.id, now, now, score, total, JSON.stringify(answers));
+    `INSERT INTO exam_attempts (student_id, exam_id, subject, start_time, end_time, score, total, answers_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(req.user.sub, exam.id, subject, now, now, score, total, JSON.stringify(answers));
 
   return res.json({
     score,

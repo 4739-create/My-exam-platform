@@ -39,6 +39,58 @@
 
       <div class="cards-row mt" id="statsRow"></div>
 
+      <h2 class="mt">Exam package management</h2>
+      <p class="muted">Create or edit packages and their mock questions. Question JSON uses text, a, b, c, d, correct, explanation and optional subject.</p>
+      <div class="card mt">
+        <form id="packageForm" novalidate>
+          <input id="packageId" type="hidden" />
+          <div class="grid grid-2">
+            <div>
+              <label for="packageTitle">Package title</label>
+              <input id="packageTitle" required />
+            </div>
+            <div>
+              <label for="packageDepartment">Department / Grade 12 stream</label>
+              <input id="packageDepartment" required />
+            </div>
+            <div>
+              <label for="packageSubject">Subject (optional)</label>
+              <input id="packageSubject" />
+            </div>
+            <div>
+              <label for="packagePrice">Price (ETB)</label>
+              <input id="packagePrice" type="number" min="1" required />
+            </div>
+            <div>
+              <label for="packageDuration">Duration (minutes)</label>
+              <input id="packageDuration" type="number" min="1" required />
+            </div>
+            <div>
+              <label for="packageDescription">Description</label>
+              <input id="packageDescription" />
+            </div>
+          </div>
+          <label for="packageDocument">Study document</label>
+          <textarea id="packageDocument" rows="7"></textarea>
+          <label for="packageQuestions">Questions JSON</label>
+          <textarea id="packageQuestions" rows="10" required placeholder='[{&quot;text&quot;:&quot;Question?&quot;,&quot;a&quot;:&quot;A&quot;,&quot;b&quot;:&quot;B&quot;,&quot;c&quot;:&quot;C&quot;,&quot;d&quot;:&quot;D&quot;,&quot;correct&quot;:&quot;A&quot;,&quot;explanation&quot;:&quot;Why&quot;,&quot;subject&quot;:&quot;English&quot;}]'></textarea>
+          <p class="mt">
+            <button class="btn" type="submit" id="savePackageBtn">Save package</button>
+            <button class="btn btn-ghost" type="button" id="clearPackageBtn">Clear</button>
+          </p>
+        </form>
+      </div>
+      <div class="table-wrap mt">
+        <table>
+          <thead>
+            <tr><th>Package</th><th>Department</th><th>Price</th><th>Questions</th><th>Action</th></tr>
+          </thead>
+          <tbody id="packageTableBody">
+            <tr><td colspan="5" class="muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="mt" style="display:flex; gap:.5rem; flex-wrap:wrap;">
         <button class="btn btn-outline btn-sm filter-btn active" data-filter="pending">Pending</button>
         <button class="btn btn-outline btn-sm filter-btn" data-filter="approved">Approved</button>
@@ -91,10 +143,25 @@
           </tbody>
         </table>
       </div>
+
+      <h2 class="mt">Password reset requests</h2>
+      <p class="muted">Verify the student by phone number before assigning a new password.</p>
+      <div id="passwordResetAlert"></div>
+      <div class="table-wrap mt">
+        <table>
+          <thead>
+            <tr><th>Student</th><th>Registered phone</th><th>Request</th><th>Department</th><th>Contact student</th><th>Requested</th><th>Action</th></tr>
+          </thead>
+          <tbody id="passwordResetBody">
+            <tr><td colspan="7" class="muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
 
   <script src="js/app.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/admin-management.js"></script>
 </body>
 </html>
