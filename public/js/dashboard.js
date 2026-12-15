@@ -8,8 +8,39 @@
     return '<span class="status ' + status + '">' + (map[status] || status) + '</span>';
   }
 
+  function grade12Subjects(department) {
+    const normalized = String(department || '').trim().toLowerCase();
+    if (normalized === 'grade 12 natural science') {
+      return ['English', 'Mathematics', 'Scholastic Aptitude', 'Biology', 'Physics', 'Chemistry'];
+    }
+    if (normalized === 'grade 12 social science') {
+      return ['English', 'Mathematics', 'Scholastic Aptitude', 'History', 'Geography', 'Economics'];
+    }
+    return [];
+  }
+
+  function grade12SubjectActions(exam) {
+    const subjects = exam.subjects || grade12Subjects(exam.department);
+    if (!subjects.length) return '';
+    return '<div class="subject-actions">' +
+      subjects.map((subject) => {
+        const query = '&subject=' + encodeURIComponent(subject);
+        return '<div class="subject-action">' +
+          '<strong>' + escapeHtml(subject) + '</strong>' +
+          '<a class="btn btn-sm" href="mock.html?exam=' + exam.id + query + '">Practice</a>' +
+          '<a class="btn btn-outline btn-sm" href="exam.html?exam=' + exam.id + query + '">Read</a>' +
+          '</div>';
+      }).join('') +
+      '</div>';
+  }
+
   function paymentAction(p) {
     if (p.status === 'approved') {
+      const subjectActions = grade12SubjectActions({
+        id: p.examId,
+        department: p.department,
+      });
+      if (subjectActions) return subjectActions;
       return (
         '<div class="study-actions payment-study-actions">' +
         '<a class="btn btn-sm study-document" href="exam.html?exam=' + p.examId + '">Read document</a>' +
@@ -17,6 +48,7 @@
         '</div>'
       );
     }
+
     if (p.status === 'pending') {
       return '<span class="small muted">Awaiting admin verification</span>';
     }
@@ -114,7 +146,7 @@
         .map((exam) => {
           let action;
           if (exam.access === 'approved') {
-            action = '<div class="study-actions package-study-actions">' +
+            action = grade12SubjectActions(exam) || '<div class="study-actions package-study-actions">' +
               '<a class="btn btn-sm study-document" href="exam.html?exam=' + exam.id + '">Read</a>' +
               '<a class="btn btn-outline btn-sm study-mock" href="mock.html?exam=' + exam.id + '">Practice</a>' +
               '</div>';

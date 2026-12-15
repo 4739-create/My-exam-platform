@@ -8,6 +8,7 @@ const config = require('./src/config');
 const seed = require('./src/db/seed');
 
 const gateways = require('./src/lib/gateways');
+const { startTelegramPolling } = require('./src/lib/notify');
 
 const authRoutes = require('./src/routes/auth');
 const examRoutes = require('./src/routes/exams');
@@ -16,6 +17,7 @@ const adminRoutes = require('./src/routes/admin');
 const webhookRoutes = require('./src/routes/webhooks');
 
 seed();
+startTelegramPolling();
 
 const app = express();
 
@@ -77,7 +79,7 @@ app.use('/api/webhooks', webhookRoutes);
 app.use(
   express.static(path.join(__dirname, 'public'), {
     setHeaders(res, filePath) {
-      if (/\.(html)$/.test(filePath)) {
+      if (/\.html$/.test(filePath) || /\.js$/.test(filePath)) {
         res.setHeader('Cache-Control', 'no-store');
       }
     },

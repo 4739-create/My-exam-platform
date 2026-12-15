@@ -12,6 +12,65 @@
   const payNowBtn = document.getElementById('payNowBtn');
   let onlineEnabled = false;
 
+  function grade12Subjects(department) {
+    const normalized = String(department || '').trim().toLowerCase();
+    if (normalized === 'grade 12 natural science') {
+      return ['English', 'Mathematics', 'Scholastic Aptitude', 'Biology', 'Physics', 'Chemistry'];
+    }
+    if (normalized === 'grade 12 social science') {
+      return ['English', 'Mathematics', 'Scholastic Aptitude', 'History', 'Geography', 'Economics'];
+    }
+    return [];
+  }
+
+  function renderApprovedSubjects(exam) {
+    const subjects = exam.subjects || grade12Subjects(exam.department);
+    if (!subjects.length) {
+      successBox.innerHTML =
+        '<div class="alert success">You already have approved access to this package. ' +
+        '<a href="exam.html?exam=' + exam.id + '">Open the document</a> or ' +
+        '<a href="mock.html?exam=' + exam.id + '">start the mock exam</a>.</div>';
+      return;
+    }
+
+    const subjectBox = document.getElementById('examSubjects');
+    subjectBox.classList.remove('hidden');
+    subjectBox.innerHTML =
+      '<strong>Choose a subject to continue</strong><div class="approved-subject-grid">' +
+      subjects.map((subject) => {
+        const query = '&subject=' + encodeURIComponent(subject);
+        return '<div class="approved-subject-card">' +
+          '<strong>' + escapeHtml(subject) + '</strong>' +
+          '<div class="approved-subject-actions">' +
+          '<a class="btn btn-sm" href="mock.html?exam=' + exam.id + query + '">Practice</a>' +
+          '<a class="btn btn-outline btn-sm" href="exam.html?exam=' + exam.id + query + '">Read</a>' +
+          '</div>' +
+          '</div>';
+      }).join('') +
+      '</div>';
+
+    successBox.innerHTML =
+      '<div class="alert success"><strong>Payment approved.</strong><br>' +
+      'Choose any subject below to open its study document or start its mock exam.</div>';
+  }
+
+  function renderSubjectPreview(exam) {
+    const subjects = exam.subjects || grade12Subjects(exam.department);
+    if (!subjects.length) return;
+
+    const subjectBox = document.getElementByById('examSubjects');
+    subjectBox.classList.remove('hidden');
+    subjectBox.innerHTML =
+      '<strong>Subjects included in this package</strong><div class="approved-subject-grid">' +
+      subjects.map((subject) =>
+        '<div class="approved-subject-card">' +
+        '<strong>' + escapeHtml(subject) + '</strong>' +
+        '<span class="status locked">Unlocks after payment</span>' +
+        '</div>'
+      ).join('') +
+      '</div>';
+  }
+
   if (!examId) {
     document.getElementById('examTitle').textContent = 'No exam selected';
     form.classList.add('hidden');
@@ -23,10 +82,7 @@
     if (exam.access === 'approved') {
       form.classList.add('hidden');
       onlineBox.classList.add('hidden');
-      successBox.innerHTML =
-        '<div class="alert success">You already have approved access to this package. ' +
-        '<a href="exam.html?exam=' + exam.id + '">Open the document</a> or ' +
-        '<a href="mock.html?exam=' + exam.id + '">start the mock exam</a>.</div>';
+      renderApprovedSubjects(exam);
       return true;
     }
     return false;
@@ -42,11 +98,11 @@
       document.getElementById('examDept').textContent = exam.department;
       document.getElementById('examMeta').innerHTML =
         '<span>' + exam.questionCount + ' questions</span><span>' + exam.duration + ' minutes</span>';
-      document.getElementById('examSubjects').innerHTML = (exam.subjects || [])
-        .map((subject) => '<span>' + escapeHtml(subject) + '</span>')
-        .join('');
+      document.getElementById('examSubjects').innerHTML = '';
       document.getElementById('payAmount').textContent = money(exam.price);
       document.getElementById('telebirrAccount').textContent = cfg.telebirrAccount;
+
+      renderSubjectPreview(exam);
 
       if (lockedOrDone(exam)) return;
 

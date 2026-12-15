@@ -148,7 +148,7 @@ function createGrade12Exams() {
       subject: '',
       price: 150,
       duration: 60,
-      description: `Subjects: ${stream.subjects.join(', ')}.`,
+      description: `${stream.department} entrance preparation package.`,
       document: `GRADE 12 ${stream.department.replace('Grade 12 ', '').toUpperCase()} ENTRANCE - STUDY DOCUMENT\n\n${stream.subjects.map((subject) => {
         const data = GRADE12_SUBJECT_DATA[subject];
         return `=== SUBJECT: ${subject} ===\n${data.notes.map((note) => `- ${note}`).join('\n')}`;

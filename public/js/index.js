@@ -35,11 +35,12 @@
       : 'Higher Education Exit';
   }
 
-  function subjectList(exam) {
-    if (!exam.subjects || !exam.subjects.length) return '';
-    return '<div class="subject-list" aria-label="Included subjects">' +
-      exam.subjects.map((subject) => '<span>' + escapeHtml(subject) + '</span>').join('') +
-      '</div>';
+  function packageDescription(exam) {
+    const department = String(exam.department || '').trim().toLowerCase();
+    if (department.startsWith('grade 12 ')) {
+      return 'Grade 12 entrance preparation package.';
+    }
+    return exam.description;
   }
 
   async function loadCatalog() {
@@ -90,8 +91,7 @@
             '<span class="exam-type">' + packageType(exam) + '</span>' +
             '<span class="dept">' + escapeHtml(exam.department) + '</span>' +
             '<h3>' + escapeHtml(exam.title) + '</h3>' +
-            '<p class="muted small">' + escapeHtml(exam.description) + '</p>' +
-            subjectList(exam) +
+            '<p class="muted small">' + escapeHtml(packageDescription(exam)) + '</p>' +
             '<div class="exam-meta">' +
             '<span>' + exam.questionCount + ' questions</span>' +
             '<span>' + exam.duration + ' minutes</span>' +

@@ -152,7 +152,7 @@
       const telegramAppLink = 'tg://resolve?domain=' + encodeURIComponent(username) +
         '&text=' + encodedMessage;
       const link = contactMethod === 'telegram'
-        ? telegramAppLink
+        ? telegramChatLink
         : contactMethod === 'whatsapp'
           ? 'https://wa.me/' + encodeURIComponent(contactValue.replace(/\D/g, '')) +
             '?text=' + encodedMessage
@@ -165,8 +165,8 @@
         '<a class="btn btn-outline btn-sm mt" href="' + link +
         '" target="_blank" rel="noopener">Send password by ' + escapeHtml(contactMethod) + '</a>' +
         (contactMethod === 'telegram'
-          ? ' <a class="btn btn-ghost btn-sm mt" href="' + telegramChatLink +
-            '" target="_blank" rel="noopener">Open Telegram Web</a>'
+          ? ' <a class="btn btn-ghost btn-sm mt" href="' + telegramAppLink +
+            '" target="_blank" rel="noopener">Open in Telegram app</a>'
           : '') +
         '<p class="small mt">' +
         (contactMethod === 'telegram'
@@ -197,15 +197,15 @@
           '<div class="alert error">' +
           '<strong>Password was reset, but Telegram delivery failed.</strong><br>' +
           escapeHtml(err.message) +
-          '<p class="mt"><a class="btn btn-sm" href="https://t.me/' + encodeURIComponent(botUsername) +
-          '?start=reset" target="_blank" rel="noopener">Open the Telegram bot</a></p>' +
-          '<p class="small">The customer must press Start in the bot, then ask the admin to reset again.</p>' +
-          '<button class="btn btn-sm mt" type="button" id="retryTelegramDelivery">Retry automatic delivery</button> ' +
-          '<a class="btn btn-outline btn-sm mt" href="' + manualAppLink +
+          '<a class="btn btn-outline btn-sm mt" href="' + manualChatLink +
           '" target="_blank" rel="noopener">Send password manually by Telegram</a> ' +
-          '<a class="btn btn-ghost btn-sm mt" href="' + manualChatLink +
-          '" target="_blank" rel="noopener">Open Telegram Web</a>' +
+          '<a class="btn btn-ghost btn-sm mt" href="' + manualAppLink +
+          '" target="_blank" rel="noopener">Open in Telegram app</a>' +
           '<button class="btn btn-sm mt" type="button" id="copyFailedResetPassword">Copy new password</button>' +
+          '<p class="small mt">Manual delivery opens the customer chat with the password message prefilled. Press Send in Telegram.</p>' +
+          '<button class="btn btn-ghost btn-sm mt" type="button" id="retryTelegramDelivery">Retry automatic delivery</button> ' +
+          '<a class="btn btn-ghost btn-sm mt" href="https://t.me/' + encodeURIComponent(botUsername) +
+          '?start=reset" target="_blank" rel="noopener">Open the Telegram bot</a>' +
           '</div>';
         document.getElementById('copyFailedResetPassword').addEventListener('click', async () => {
           try {

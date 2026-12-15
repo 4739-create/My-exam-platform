@@ -1,4 +1,38 @@
 const config = require('../config');
+const db = require('../db');
+const { execFile } = require('child_process');
+
+function telegramApi(method, body) {
+  const curl = process.platform === 'win32' ? 'curl.exe' : 'curl';
+  const url = `https://api.telegram.org/bot${config.telegram.botToken}/${method}`;
+  const args = [
+    '--silent',
+    '--show-error',
+    '--retry', '3',
+    '--retry-all-errors',
+    '--retry-delay', '1',
+    '--connect-timeout', '10',
+    '--max-time', '20',
+    '--request', 'POST',
+    '--header', 'Content-Type: application/json',
+    '--data', JSON.stringify(body || {}),
+    url,
+  ];
+
+  return new Promise((resolve, reject) => {
+    execFile(curl, args, { encoding: 'utf8', windowsHide: true }, (error, stdout, stderr) => {
+      if (error) {
+        reject(new Error(stderr.trim() || error.message));
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch {
+        reject(new Error('Telegram returned an invalid response.'));
+      }
+    });
+  });
+}
 
 function enabled() {
   return Boolean(config.telegram.botToken && config.telegram.chatId);
@@ -6,18 +40,13 @@ function enabled() {
 
 async function send(text) {
   if (!enabled()) return false;
-  const url = `https://api.telegram.org/bot${config.telegram.botToken}/sendMessage`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: config.telegram.chatId,
-      text,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true,
-    }),
+  const data = await telegramApi('sendMessage', {
+    chat_id: config.telegram.chatId,
+    text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
   });
-  return res.ok;
+  return data.ok;
 }
 
 async function sendToTelegramUsername(username, text) {
@@ -29,64 +58,15 @@ async function sendToTelegramUsername(username, text) {
   if (!normalizedUsername) throw new Error('Telegram username is missing.');
 
   const baseUrl = `https://api.telegram.org/bot${config.telegram.botToken}`;
-  let chatId = null;
-
-  let chatData;
-  try {
-    const chatResponse = await fetch(baseUrl + '/getChat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: '@' + normalizedUsername }),
-    });
-    chatData = await chatResponse.json();
-  } catch (err) {
-    throw new Error('The server could not reach Telegram. Check internet access and try again.');
-  }
-  if (chatData.ok && chatData.result && chatData.result.id) {
-    chatId = chatData.result.id;
-  }
+  let chatId = db
+    .prepare('SELECT chat_id FROM telegram_contacts WHERE username = ?')
+    .get(normalizedUsername)?.chat_id;
 
   if (!chatId) {
-    let updatesData;
-    try {
-      const updatesResponse = await fetch(baseUrl + '/getUpdates', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ limit: 100, timeout: 0 }),
-      });
-      updatesData = await updatesResponse.json();
-    } catch (err) {
-      throw new Error('The server could not reach Telegram. Check internet access and try again.');
-    }
-    if (updatesData.ok) {
-      const matchingUpdate = (updatesData.result || []).find((update) => {
-        const message = update.message || update.edited_message;
-        const member = update.my_chat_member && update.my_chat_member.new_chat_member;
-        const candidates = [
-          message && message.from && message.from.username,
-          message && message.chat && message.chat.username,
-          member && member.user && member.user.username,
-          update.chat_member && update.chat_member.new_chat_member &&
-            update.chat_member.new_chat_member.user &&
-            update.chat_member.new_chat_member.user.username,
-        ];
-        return candidates.some((candidate) =>
-          String(candidate || '')
-            .trim()
-            .replace(/^@/, '')
-            .toLowerCase() === normalizedUsername
-        );
-      });
-      if (matchingUpdate) {
-        const message = matchingUpdate.message || matchingUpdate.edited_message;
-        const memberChat = matchingUpdate.my_chat_member || matchingUpdate.chat_member;
-        chatId = message && message.chat
-          ? message.chat.id
-          : memberChat && memberChat.chat
-            ? memberChat.chat.id
-            : null;
-      }
-    }
+    await syncTelegramUpdates();
+    chatId = db
+      .prepare('SELECT chat_id FROM telegram_contacts WHERE username = ?')
+      .get(normalizedUsername)?.chat_id;
   }
 
   if (!chatId) {
@@ -98,23 +78,95 @@ async function sendToTelegramUsername(username, text) {
 
   let sendData;
   try {
-    const sendResponse = await fetch(baseUrl + '/sendMessage', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        disable_web_page_preview: true,
-      }),
+    sendData = await telegramApi('sendMessage', {
+      chat_id: chatId,
+      text,
+      disable_web_page_preview: true,
     });
-    sendData = await sendResponse.json();
   } catch (err) {
-    throw new Error('The server could not reach Telegram. Check internet access and try again.');
+    throw new Error(err.message || 'The server could not reach Telegram.');
   }
   if (!sendData.ok) {
     throw new Error(sendData.description || 'Telegram could not deliver the message.');
   }
   return { chatId, messageId: sendData.result && sendData.result.message_id };
+}
+
+let telegramUpdateOffset = 0;
+let telegramPolling = false;
+
+function saveTelegramContact(username, chatId) {
+  const normalized = String(username || '').trim().replace(/^@/, '').toLowerCase();
+  if (!normalized || !chatId) return;
+  db.prepare(
+    `INSERT INTO telegram_contacts (username, chat_id, updated_at)
+     VALUES (?, ?, datetime('now'))
+     ON CONFLICT(username) DO UPDATE SET chat_id=excluded.chat_id, updated_at=datetime('now')`
+  ).run(normalized, String(chatId));
+}
+
+async function syncTelegramUpdates() {
+  if (!config.telegram.botToken) return;
+  const baseUrl = `https://api.telegram.org/bot${config.telegram.botToken}`;
+  let data;
+  try {
+    data = await telegramApi('getUpdates', {
+      offset: telegramUpdateOffset,
+      limit: 100,
+      timeout: 0,
+      allowed_updates: ['message', 'edited_message', 'my_chat_member', 'chat_member'],
+    });
+  } catch (err) {
+    throw new Error(err.message || 'The server could not reach Telegram.');
+  }
+  if (!data.ok) {
+    throw new Error(data.description || 'Could not read Telegram updates.');
+  }
+
+  for (const update of data.result || []) {
+    telegramUpdateOffset = Math.max(telegramUpdateOffset, Number(update.update_id) + 1);
+    const message = update.message || update.edited_message;
+    const memberUpdate = update.my_chat_member || update.chat_member;
+    const chat = message && message.chat
+      ? message.chat
+      : memberUpdate && memberUpdate.chat;
+    const isPrivateChat = chat && chat.type === 'private';
+    const candidateUser = message && message.from
+      ? message.from
+      : memberUpdate && memberUpdate.new_chat_member && memberUpdate.new_chat_member.user;
+    if (isPrivateChat && chat.id && candidateUser && candidateUser.username) {
+      saveTelegramContact(candidateUser.username, chat.id);
+    }
+
+    const text = message && typeof message.text === 'string' ? message.text.trim() : '';
+    if (isPrivateChat && chat.id && text.startsWith('/start')) {
+      try {
+        await telegramApi('sendMessage', {
+          chat_id: chat.id,
+          text:
+            'Welcome to Exit Exam Prep account recovery.\n\n' +
+            'Your Telegram account is now connected. An administrator can send your reset password here.',
+          disable_web_page_preview: true,
+        });
+      } catch (err) {
+        console.error('Telegram welcome reply failed:', err.message);
+      }
+    }
+  }
+}
+
+function startTelegramPolling() {
+  if (!config.telegram.botToken || telegramPolling) return;
+  telegramPolling = true;
+  const poll = async () => {
+    try {
+      await syncTelegramUpdates();
+    } catch (err) {
+      console.error('Telegram polling failed:', err.message);
+    }
+  };
+  poll();
+  setInterval(poll, 5000);
 }
 
 // Fire-and-forget: never let a notification failure affect the request.
@@ -125,4 +177,9 @@ function notifyAdmin(text) {
   });
 }
 
-module.exports = { notifyAdmin, enabled, sendToTelegramUsername };
+module.exports = {
+  notifyAdmin,
+  enabled,
+  sendToTelegramUsername,
+  startTelegramPolling,
+};

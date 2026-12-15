@@ -104,6 +104,12 @@ CREATE TABLE IF NOT EXISTS password_reset_requests (
   resolved_by TEXT NOT NULL DEFAULT ''
 );
 
+CREATE TABLE IF NOT EXISTS telegram_contacts (
+  username TEXT PRIMARY KEY,
+  chat_id  TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_payments_student ON payments(student_id, exam_id);
 CREATE INDEX IF NOT EXISTS idx_payments_status  ON payments(status);
 CREATE INDEX IF NOT EXISTS idx_questions_exam   ON questions(exam_id, order_index);
