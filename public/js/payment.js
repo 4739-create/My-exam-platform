@@ -28,8 +28,8 @@
     if (!subjects.length) {
       successBox.innerHTML =
         '<div class="alert success">You already have approved access to this package. ' +
-        '<a href="exam.html?exam=' + exam.id + '">Open the document</a> or ' +
-        '<a href="mock.html?exam=' + exam.id + '">start the mock exam</a>.</div>';
+        '<strong><a href="exam.html?exam=' + exam.id + '">Open the document</a> or ' +
+        '<a href="mock.html?exam=' + exam.id + '">start the mock exam</a></strong>.</div>';
       return;
     }
 
@@ -51,14 +51,14 @@
 
     successBox.innerHTML =
       '<div class="alert success"><strong>Payment approved.</strong><br>' +
-      'Choose any subject below to open its study document or start its mock exam.</div>';
+      '<strong>Choose any subject below to open its study document or start its mock exam.</strong></div>';
   }
 
   function renderSubjectPreview(exam) {
     const subjects = exam.subjects || grade12Subjects(exam.department);
     if (!subjects.length) return;
 
-    const subjectBox = document.getElementByById('examSubjects');
+    const subjectBox = document.getElementById('examSubjects');
     subjectBox.classList.remove('hidden');
     subjectBox.innerHTML =
       '<strong>Subjects included in this package</strong><div class="approved-subject-grid">' +

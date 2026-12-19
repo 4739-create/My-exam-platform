@@ -19,12 +19,14 @@
         return;
       }
       body.innerHTML = exams.map((exam) =>
-        '<tr><td><strong>' + escapeHtml(exam.title) + '</strong></td>' +
-        '<td>' + escapeHtml(exam.department) + '</td>' +
-        '<td>' + money(exam.price) + '</td>' +
-        '<td>' + exam.questionCount + '</td>' +
-        '<td><button class="btn btn-sm edit-package" type="button" data-id="' + exam.id + '">Edit</button> ' +
-        '<button class="btn btn-ghost btn-sm delete-package" type="button" data-id="' + exam.id + '">Delete</button></td></tr>'
+        '<tr><td class="package-name-cell"><strong>' + escapeHtml(exam.title) + '</strong></td>' +
+        '<td class="package-department-cell">' + escapeHtml(exam.department) + '</td>' +
+        '<td class="package-price-cell">' + money(exam.price) + '</td>' +
+        '<td class="package-question-cell">' + exam.questionCount + '</td>' +
+        '<td class="package-action-cell"><div class="package-actions">' +
+        '<button class="btn btn-sm edit-package" type="button" data-id="' + exam.id + '">Edit</button>' +
+        '<button class="btn btn-ghost btn-sm delete-package" type="button" data-id="' + exam.id + '">Delete</button>' +
+        '</div></td></tr>'
       ).join('');
       body.querySelectorAll('.edit-package').forEach((button) =>
         button.addEventListener('click', () => editPackage(button.dataset.id))

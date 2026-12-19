@@ -94,6 +94,7 @@ async function sendToTelegramUsername(username, text) {
 
 let telegramUpdateOffset = 0;
 let telegramPolling = false;
+let telegramPollInProgress = false;
 
 function saveTelegramContact(username, chatId) {
   const normalized = String(username || '').trim().replace(/^@/, '').toLowerCase();
@@ -159,10 +160,14 @@ function startTelegramPolling() {
   if (!config.telegram.botToken || telegramPolling) return;
   telegramPolling = true;
   const poll = async () => {
+    if (telegramPollInProgress) return;
+    telegramPollInProgress = true;
     try {
       await syncTelegramUpdates();
     } catch (err) {
       console.error('Telegram polling failed:', err.message);
+    } finally {
+      telegramPollInProgress = false;
     }
   };
   poll();

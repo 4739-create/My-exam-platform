@@ -22,7 +22,7 @@
   function grade12SubjectActions(exam) {
     const subjects = exam.subjects || grade12Subjects(exam.department);
     if (!subjects.length) return '';
-    return '<div class="subject-actions">' +
+    return '<div class="subject-actions dashboard-subject-actions">' +
       subjects.map((subject) => {
         const query = '&subject=' + encodeURIComponent(subject);
         return '<div class="subject-action">' +
